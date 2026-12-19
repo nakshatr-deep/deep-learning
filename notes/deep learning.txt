@@ -1,0 +1,30 @@
+deep-learning
+
+karapahty/micrograd : 
+You cannot read Pytorch to understand the deep-learning, so to understand deep-leanring we have this micrograd.
+
+## what does it do : 
+
+## 1. Initialization (Before the loop starts)
+Python allocates a small list of Value objects in memory for the network's weights and biases (e.g., 41 Value objects in the video's MLP). Each one holds a random float between -1 and 1 in .data and 0.0 in .grad.
+
+
+## 2. Forward Pass (Building the Graph in RAM)
+Python passes your input numbers through the layers. Every time it hits a +, *, or tanh, Python creates a brand-new temporary Value object in RAM and stores pointers (_prev) back to the two Value objects that made it.
+By the time it finishes computing loss, your RAM contains a massive web of hundreds (or thousands) of linked Value objects all funneling into one final loss object.
+
+## 3. Zeroing Gradients (zero_grad())
+Python loops over the 41 weight Value objects and resets p.grad = 0.0 so leftover numbers from the previous step don't corrupt the new step.
+
+
+## 4. Backward Pass (loss.backward())
+micrograd runs a depth-first search starting from loss to sort every Value node in the web from inputs to output (topological sort).
+It sets loss.grad = 1.0.
+It walks that list in reverse, calling each node's saved _backward() function. Each function multiplies the incoming .grad by its local derivative and adds (+=) the result to its parents' .grad.
+When this finishes (in a few milliseconds), all 41 weight Value objects now have their .grad filled in.
+
+
+## 5. The Update & Cleanup
+Python loops over the 41 weights and nudges each one slightly:
+p.data -= 0.05 * p.grad
+The loop restarts. Because the old loss variable is overwritten, Python's garbage collector deletes the entire temporary computation graph from RAM, keeping only the 41 updated weights, and builds a fresh graph for the next step.
